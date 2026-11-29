@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>UniRide - University Transport Management System</title>
+
+  <!-- OpenStreetMap Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  
+  <!-- Main & Component Stylesheets -->
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/components.css">
+
+  <!-- External CDNs for Analytics, Maps, PDF & Excel Export -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="brand-wrapper">
+      <div class="brand-logo-icon">🚌</div>
+      <div class="brand-text">
+        <h1 data-i18n="app.title">UniRide</h1>
+        <p data-i18n="app.tagline">Real-time Tracking, Smart Booking & Campus Mobility</p>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <!-- Feature 16: Instant Bangla / English Language Toggle -->
+      <button class="lang-toggle-btn" id="langToggleBtn" title="Switch Language / ভাষা পরিবর্তন">
+        🌐 <span id="currentLangBadge" class="lang-badge">EN</span>
+        <span id="langLabel">বাংলা</span>
+      </button>
+
+      <!-- Feature 1 & 11: Active Role Pill & Switcher -->
+      <div class="role-badge-pill" id="roleSelectorBtn" title="Switch Role / Persona">
+        <span>👤</span>
+        <span id="activeUserName">Tanvir Ahmed</span>
+        <span style="font-size: 0.75rem; background: #2563eb; color: #fff; padding: 2px 6px; border-radius: 4px;" id="activeUserRoleBadge">Student</span>
+      </div>
+
+      <!-- Feature 8: Notification Bell -->
+      <button class="btn btn-secondary btn-sm" id="notifBellBtn" style="border-radius: 50%; width: 38px; height: 38px; padding: 0; position: relative;" title="Notifications">
+        🔔
+        <span id="notifBadgeCount" style="position: absolute; top: -4px; right: -4px; background: #dc2626; color: #fff; font-size: 0.65rem; font-weight: 800; border-radius: 9999px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;">2</span>
+      </button>
+
+      <!-- Feature 14: Prominent SOS Emergency Button -->
+      <button class="header-sos-btn" id="triggerSosBtn">
+        🚨 <span data-i18n="app.sosAlert">SOS Emergency</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- App Layout -->
+  <div class="app-container">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="mainSidebar">
+      <button class="nav-link active" data-view="dashboard">
+        <span class="icon">📊</span>
+        <span data-i18n="nav.dashboard">Command Dashboard</span>
+      </button>
+      <button class="nav-link" data-view="tracking">
+        <span class="icon">🗺️</span>
+        <span data-i18n="nav.tracking">Live GPS Tracking</span>
+      </button>
+      <button class="nav-link" data-view="booking">
+        <span class="icon">💺</span>
+        <span data-i18n="nav.booking">Seat Booking</span>
+      </button>
+      <button class="nav-link" data-view="trips">
+        <span class="icon">🕒</span>
+        <span data-i18n="nav.trips">Trips & Schedules</span>
+      </button>
+      <button class="nav-link" data-view="driver">
+        <span class="icon">🚦</span>
+        <span data-i18n="nav.driver">Driver Portal</span>
+      </button>
+      <button class="nav-link" data-view="routes">
+        <span class="icon">📍</span>
+        <span data-i18n="nav.routes">Routes & Stops</span>
+      </button>
+      <button class="nav-link" data-view="lostfound">
+        <span class="icon">🎒</span>
+        <span data-i18n="nav.lostfound">Lost & Found</span>
+      </button>
+      <button class="nav-link" data-view="analytics">
+        <span class="icon">📈</span>
+        <span data-i18n="nav.analytics">Analytics & Reports</span>
+      </button>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+
+      <!-- ==========================================
+           VIEW 1: Transport Officer Dashboard
+           ========================================== -->
+      <section id="view-dashboard" class="view-section active">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title" data-i18n="dashboard.title">Transport Operations Command Center</h2>
+            <p class="view-subtitle" data-i18n="dashboard.subtitle">Real-time fleet monitoring, route coordination, and emergency response</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-primary btn-sm" id="btnOpenAddTrip">
+              ➕ <span data-i18n="dashboard.addTrip">Schedule New Trip</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btnOpenBroadcastAlert">
+              📢 <span data-i18n="dashboard.broadcastAlert">Broadcast Commuter Alert</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Stat Summary Cards -->
+        <div class="grid-cols-4">
+          <div class="stat-card">
+            <div class="stat-icon blue">🚌</div>
+            <div class="stat-info">
+              <div class="stat-value" id="statActiveBuses">3</div>
+              <div class="stat-label" data-i18n="dashboard.activeBuses">Active Fleet Buses</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">🛣️</div>
+            <div class="stat-info">
+              <div class="stat-value" id="statOngoingTrips">4</div>
+              <div class="stat-label" data-i18n="dashboard.ongoingTrips">Ongoing Trips</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">🎟️</div>
+            <div class="stat-info">
+              <div class="stat-value" id="statTotalBookings">48</div>
+              <div class="stat-label" data-i18n="dashboard.dailyBookings">Total Bookings Today</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon red">🚨</div>
+            <div class="stat-info">
+              <div class="stat-value" id="statActiveSos">1</div>
+              <div class="stat-label" data-i18n="dashboard.activeEmergency">Active SOS Alerts</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active SOS Ticker Alert Banner (if any) -->
+        <div id="dashboardSosBanner" style="display: none; background: #fee2e2; border: 2px solid #ef4444; border-radius: var(--radius-md); padding: 1rem 1.25rem; margin-bottom: 1.5rem; align-items: center; justify-content: space-between;">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span style="font-size: 1.5rem;">🚨</span>
+            <div>
+              <strong style="color: #991b1b;" id="dashboardSosTitle">EMERGENCY ALERT: Dhaka Metro-Ba 11-4093</strong>
+              <p style="font-size: 0.85rem; color: #7f1d1d;" id="dashboardSosDetails">Medical Emergency reported near Science Lab Pedestrian Bridge.</p>
+            </div>
+          </div>
+          <button class="btn btn-danger btn-sm" id="btnDashboardViewSos">View & Resolve</button>
+        </div>
+
+        <!-- Live Trips Table with Crowd Badges -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title" data-i18n="dashboard.activeTripsTable">Live Trip Status Monitor</h3>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Auto-refreshed every 4 seconds</span>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="dashboard.busNumber">Bus Number</th>
+                  <th data-i18n="dashboard.route">Route</th>
+                  <th data-i18n="dashboard.driver">Driver</th>
+                  <th data-i18n="dashboard.departure">Departure</th>
+                  <th data-i18n="dashboard.crowdStatus">Crowd Status</th>
+                  <th data-i18n="dashboard.status">Trip Status</th>
+                  <th data-i18n="dashboard.actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardTripsTableBody">
+                <!-- Dynamically Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           VIEW 2: Live GPS Tracking (Leaflet & OSRM)
+           ========================================== -->
+      <section id="view-tracking" class="view-section">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title" data-i18n="tracking.title">Live Interactive Bus GPS Tracker</h2>
+            <p class="view-subtitle" data-i18n="tracking.subtitle">Real-time vehicle movement, OSRM routes, and dynamic arrival estimations</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <select id="trackingRouteFilter" class="form-control" style="width: 240px;">
+              <option value="all" data-i18n="tracking.allRoutes">All University Routes</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" id="btnCenterCampus">📍 Campus Main</button>
+          </div>
+        </div>
+
+        <!-- Map Container -->
+        <div class="map-card-container">
+          <div id="leafletMap"></div>
+        </div>
+
+        <!-- Realtime Bus Cards Strip -->
+        <div style="margin-top: 1.25rem;">
+          <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem;">Active Fleet Telematics & Next Stop ETA</h4>
+          <div class="grid-cols-4" id="liveTrackingBusCards">
+            <!-- Dynamically populated bus cards -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           VIEW 3: Visual Bus Seat Booking
+           ========================================== -->
+      <section id="view-booking" class="view-section">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title" data-i18n="booking.title">Interactive Seat Reservation</h2>
+            <p class="view-subtitle" data-i18n="booking.subtitle">Select trip, choose your seat visually, and receive an instant digital boarding pass</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <select id="bookingTripSelect" class="form-control" style="width: 320px;">
+              <!-- Trips options -->
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-cols-2">
+          <!-- Visual Bus Seat Layout Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="booking.seatMap">Bus Seat Layout (32-Seat)</h3>
+              <div id="bookingTripCrowdBadge"></div>
+            </div>
+
+            <!-- Bus Body & Seats -->
+            <div class="bus-chassis">
+              <div class="bus-driver-row">
+                <div class="driver-wheel-icon" title="Driver Wheel">🛞</div>
+                <div class="bus-door">ENTRY DOOR 🚪</div>
+              </div>
+
+              <!-- Interactive 2x2 Seat Matrix -->
+              <div class="seat-matrix" id="busSeatMatrix">
+                <!-- Dynamically generated rows A-H -->
+              </div>
+
+              <!-- Legend -->
+              <div class="seat-legend">
+                <div class="legend-item"><div class="legend-swatch" style="background: #fff; border-color: #93c5fd;"></div> <span data-i18n="booking.legendAvailable">Available</span></div>
+                <div class="legend-item"><div class="legend-swatch" style="background: #e2e8f0;"></div> <span data-i18n="booking.legendBooked">Booked</span></div>
+                <div class="legend-item"><div class="legend-swatch" style="background: #2563eb;"></div> <span data-i18n="booking.legendSelected">Selected</span></div>
+                <div class="legend-item"><div class="legend-swatch" style="background: #fffbeb; border-color: #f59e0b;"></div> <span data-i18n="booking.legendFaculty">Faculty (Row A)</span></div>
+              </div>
+            </div>
+
+            <div style="margin-top: 1.25rem; text-align: center;">
+              <p style="font-size: 0.9rem; margin-bottom: 0.75rem;">Selected Seat: <strong id="selectedSeatLabel" style="color: #2563eb;">None</strong></p>
+              <button class="btn btn-primary" id="btnConfirmSeatBooking" style="width: 100%; max-width: 320px;" disabled>
+                <span data-i18n="booking.confirmBooking">Confirm Seat Booking</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- My Boarding Passes & Tickets -->
+          <div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title" data-i18n="booking.myTickets">My Active Boarding Passes</h3>
+              </div>
+              <div id="myTicketsContainer">
+                <!-- Dynamically populated tickets -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           VIEW 4: Trip & Schedule Management
+           ========================================== -->
+      <section id="view-trips" class="view-section">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title" data-i18n="trips.title">Trip & Schedule Management</h2>
+            <p class="view-subtitle" data-i18n="trips.subtitle">Configure daily academic shuttles, departure times, and crew allocations</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnNewTripModal">
+            ➕ <span data-i18n="trips.scheduleTrip">Create New Schedule</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="trips.tripCode">Trip ID</th>
+                  <th data-i18n="trips.assignedBus">Assigned Bus</th>
+                  <th data-i18n="dashboard.route">Route</th>
+                  <th data-i18n="trips.assignedDriver">Driver Assigned</th>
+                  <th data-i18n="trips.departureTime">Departure</th>
+                  <th data-i18n="trips.arrivalTime">Arrival</th>
+                  <th data-i18n="dashboard.crowdStatus">Crowd Status</th>
+                  <th data-i18n="dashboard.status">Status</th>
+                  <th data-i18n="dashboard.actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tripsManagementTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           VIEW 5: Driver Portal
+           ========================================== -->
+      <section id="view-driver" class="view-section">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title" data-i18n="driver.title">Driver On-Duty Transit Console</h2>
+            <p class="view-subtitle" data-i18n="driver.subtitle">Real-time trip controls, passenger count updates, and GPS telematics beacon</p>
+          </div>
+          <div class="crowd-badge low" id="driverConsoleCrowdBadge">LOW CROWD</div>
+        </div>
+
+        <div class="grid-cols-2">
+          <!-- Active Duty Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Assigned Trip Operations</h3>
+              <span class="badge" style="background: #eff6ff; color: #1d4ed8; padding: 4px 8px; border-radius: 4px; font-weight: 700;" id="driverCurrentTripStatus">In Progress</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+              <div>
+                <span class="form-label" data-i18n="driver.myBus">Assigned Vehicle:</span>
+                <strong id="driverBusName">Dhaka Metro-Ba 11-4091 (Campus Red Express 01)</strong>
+              </div>
+              <div>
+                <span class="form-label" data-i18n="driver.myRoute">Assigned Transit Route:</span>
+                <strong id="driverRouteName">Route 1: Campus Main - Mirpur 10</strong>
+              </div>
+              <div style="display: flex; gap: 0.75rem; margin-top: 0.75rem;">
+                <button class="btn btn-success" id="btnDriverStartTrip">
+                  ▶️ <span data-i18n="driver.startTrip">Start Trip Journey</span>
+                </button>
+                <button class="btn btn-danger" id="btnDriverEndTrip">
+                  ⏹️ <span data-i18n="driver.endTrip">End Trip & Park</span>
+                </button>
+                <button class="btn btn-secondary" id="btnDriverReportDelay">
+                  ⚠️ <span data-i18n="driver.reportDelay">Report Traffic Delay</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Manual Crowd & Telematics Controls -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="driver.updateCrowd">Manual Crowd Level Update</h3>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Update visual crowd status for commuters at subsequent pickup stops:</p>
+            <div style="display: flex; gap: 0.75rem;">
+              <button class="btn btn-secondary" style="border-color: #22c55e; color: #166534;" id="btnSetCrowdLow">🟢 Green (&lt;50%)</button>
+              <button class="btn btn-secondary" style="border-color: #eab308; color: #854d0e;" id="btnSetCrowdMod">🟡 Yellow (50%-85%)</button>
+              <button class="btn btn-secondary" style="border-color: #ef4444; color: #991b1b;" id="btnSetCrowdHigh">🔴 Red (&gt;85%)</button>
+            </div>
+
+            <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+              <div>
+                <strong data-i18n="driver.gpsBeacon">Live GPS Beacon Simulator</strong>
+                <p style="font-size: 0.8rem; color: var(--text-muted);">Transmitting 1Hz telemetry to Realtime Database</p>
+              </div>
+              <span class="crowd-badge low">ACTIVE 📡</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           VIEW 6: Route & Stop Management
+           ========================================== -->
+      <section id="view-routes" class="view-section">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title" data-i18n="routes.title">Route & Bus Stop Management</h2>
+            <p class="view-subtitle" data-i18n="routes.subtitle">Organize university transit corridors and coordinate GPS pickup/drop-off points</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnOpenNewRouteModal">
+            ➕ <span data-i18n="routes.addNewRoute">Add Transit Route</span>
+          </button>
+        </div>
+
+        <div class="grid-cols-2" id="routesListContainer">
+          <!-- Dynamically populated routes -->
+        </div>
+      </section>
+
+      <!-- ==========================================
+           VIEW 7: Lost & Found Module
+           ========================================== -->
+      <section id="view-lostfound" class="view-section">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title" data-i18n="lostfound.title">Campus Lost & Found Board</h2>
+            <p class="view-subtitle" data-i18n="lostfound.subtitle">Post, search, and claim belongings left on university buses with photo verification</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnOpenPostLostFound">
+            📸 <span data-i18n="lostfound.postItem">Report Lost / Found Item</span>
+          </button>
+        </div>
+
+        <!-- Filter & Search Bar -->
+        <div class="card" style="padding: 1rem 1.25rem;">
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <input type="text" id="lfSearchInput" class="form-control" style="flex: 1; min-width: 220px;" placeholder="Search by item name, bus number, or keyword..." data-i18n-placeholder="lostfound.searchPlaceholder">
+            <select id="lfFilterType" class="form-control" style="width: 160px;">
+              <option value="">All Types (Lost & Found)</option>
+              <option value="Lost">Lost Items Only</option>
+              <option value="Found">Found Items Only</option>
+            </select>
+            <select id="lfFilterStatus" class="form-control" style="width: 160px;">
+              <option value="">All Statuses</option>
+              <option value="Lost">Pending (Lost)</option>
+              <option value="Found">In Custody (Found)</option>
+              <option value="Claimed">Claimed / Returned</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Lost and Found Items Grid -->
+        <div class="lostfound-grid" id="lostFoundCardsGrid">
+          <!-- Dynamically populated items -->
+        </div>
+      </section>
+
+      <!-- ==========================================
+           VIEW 8: Analytics, Route Subscription & Reports
+           ========================================== -->
+      <section id="view-analytics" class="view-section">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title" data-i18n="analytics.title">Mobility Analytics & Export Center</h2>
+            <p class="view-subtitle" data-i18n="analytics.subtitle">Interactive ridership trends, route subscription, and one-click PDF/Excel report generation</p>
+          </div>
+          <!-- Feature 10: Reports & Export -->
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-secondary btn-sm" id="btnExportPdf">
+              📄 <span data-i18n="analytics.exportPdf">Export PDF Report</span>
+            </button>
+            <button class="btn btn-success btn-sm" id="btnExportExcel">
+              📊 <span data-i18n="analytics.exportExcel">Export Excel (.xlsx)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Route Subscription Preference Strip (Feature 9) -->
+        <div class="card" style="padding: 1rem 1.25rem; margin-bottom: 1.5rem; background: #f0fdf4; border-color: #bbf7d0;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: #166534; margin-bottom: 0.5rem;" data-i18n="analytics.subscriptions">Favorite Route Subscriptions</h4>
+          <p style="font-size: 0.85rem; color: #15803d; margin-bottom: 0.75rem;">Subscribe to receive instant push alerts for delay notifications and route updates:</p>
+          <div id="routeSubscriptionToggles" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <!-- Dynamically populated subscription pills -->
+          </div>
+        </div>
+
+        <!-- Chart.js Dashboards -->
+        <div class="grid-cols-2">
+          <!-- Weekly Ridership Chart -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="analytics.ridershipChart">Weekly Ridership Trends</h3>
+            </div>
+            <div style="height: 280px; position: relative;">
+              <canvas id="ridershipChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Bus Occupancy Rate Chart -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="analytics.occupancyChart">Bus Seat Occupancy Rates (%)</h3>
+            </div>
+            <div style="height: 280px; position: relative;">
+              <canvas id="occupancyChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Route Popularity Chart -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="analytics.popularRoutesChart">Peak Route Passenger Volume</h3>
+            </div>
+            <div style="height: 280px; position: relative;">
+              <canvas id="routePopularityChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Commuter Rush Hours Chart -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="analytics.hourlyChart">Commuter Rush Hours</h3>
+            </div>
+            <div style="height: 280px; position: relative;">
+              <canvas id="rushHoursChartCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==========================================
+       MODAL 1: Role / Persona Switcher Modal
+       ========================================== -->
+  <div class="modal-overlay" id="roleSwitchModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title" data-i18n="auth.switchRole">Switch Persona / Role</h3>
+        <button class="btn btn-secondary btn-sm" id="btnCloseRoleModal">✕</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;" data-i18n="auth.demoProfiles">Instant Test Logins:</p>
+      <div style="display: flex; flex-direction: column; gap: 0.65rem;" id="demoUsersList">
+        <!-- Dynamically populated demo personas -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 2: SOS Emergency Broadcast Trigger Modal
+       ========================================== -->
+  <div class="modal-overlay" id="sosTriggerModal">
+    <div class="modal-box" style="border: 3px solid #dc2626;">
+      <div class="card-header">
+        <h3 class="card-title" style="color: #dc2626;" data-i18n="sos.modalTitle">HIGH-PRIORITY SOS EMERGENCY BROADCAST</h3>
+        <button class="btn btn-secondary btn-sm" id="btnCloseSosTriggerModal">✕</button>
+      </div>
+      <div style="background: #fee2e2; border-radius: 6px; padding: 0.75rem; margin-bottom: 1rem; font-size: 0.85rem; color: #991b1b;" data-i18n="sos.warning">
+        Warning: This triggers an audible siren and broadcasts your live GPS coordinates to Transport Command.
+      </div>
+      <form id="sosBroadcastForm">
+        <div class="form-group">
+          <label class="form-label" data-i18n="sos.selectEmergency">Emergency Incident Type</label>
+          <select id="sosEmergencyType" class="form-control" required>
+            <option value="Medical Emergency" data-i18n="sos.medical">Medical Emergency</option>
+            <option value="Vehicle Accident / Breakdown" data-i18n="sos.accident">Vehicle Accident / Breakdown</option>
+            <option value="Security / Harassment Incident" data-i18n="sos.safety">Security / Harassment Incident</option>
+            <option value="Fire / Smoke Hazard" data-i18n="sos.fire">Fire / Smoke Hazard</option>
+            <option value="Other Urgent Hazard" data-i18n="sos.other">Other Urgent Hazard</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Bus Involved</label>
+          <select id="sosBusSelect" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="sos.landmark">Nearest Visible Landmark</label>
+          <input type="text" id="sosLandmark" class="form-control" placeholder="e.g. Science Lab Pedestrian Bridge" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="sos.message">Situation Details</label>
+          <textarea id="sosMessage" class="form-control" rows="3" placeholder="Briefly describe the emergency..." required></textarea>
+        </div>
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1rem;">
+          <button type="button" class="btn btn-secondary" id="btnCancelSosModal" data-i18n="sos.cancel">Dismiss / Cancel</button>
+          <button type="submit" class="btn btn-danger" style="font-weight: 800;" data-i18n="sos.broadcastNow">TRANSMIT EMERGENCY SOS NOW</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 3: Emergency Strobe Siren Alarm Modal (Feature 14)
+       ========================================== -->
+  <div class="sos-alarm-modal" id="sosAlarmModal">
+    <div class="sos-alarm-box">
+      <div class="sos-icon-pulsing">🚨</div>
+      <h2 style="font-size: 1.5rem; font-weight: 900; color: #dc2626; margin-bottom: 0.5rem;" data-i18n="sos.activeAlarm">EMERGENCY ALARM ACTIVATED</h2>
+      <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; text-align: left;">
+        <p><strong>Alert Code:</strong> <span id="alarmAlertCode" style="color: #dc2626;">SOS-2026-EMERGENCY</span></p>
+        <p><strong>Bus:</strong> <span id="alarmBusNumber">Dhaka Metro-Ba 11-4093</span></p>
+        <p><strong>Incident:</strong> <span id="alarmIncident">Medical Emergency</span></p>
+        <p><strong>Location:</strong> <span id="alarmLocation">Science Lab Pedestrian Bridge (23.7395, 90.3815)</span></p>
+        <p><strong>Reported By:</strong> <span id="alarmReporter">Kabir Hossain (Driver)</span></p>
+      </div>
+      <div style="display: flex; gap: 0.75rem; justify-content: center;">
+        <button class="btn btn-secondary" id="btnSilenceSiren">🔇 Silence Siren</button>
+        <button class="btn btn-danger" id="btnResolveSosAlert" data-i18n="sos.resolveAlert">Resolve Incident</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 4: Schedule Trip Modal (Feature 3)
+       ========================================== -->
+  <div class="modal-overlay" id="addTripModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title" data-i18n="trips.scheduleTrip">Create New Schedule</h3>
+        <button class="btn btn-secondary btn-sm" id="btnCloseTripModal">✕</button>
+      </div>
+      <form id="scheduleTripForm">
+        <div class="form-group">
+          <label class="form-label" data-i18n="trips.assignedBus">Assign Bus</label>
+          <select id="newTripBusId" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="dashboard.route">Select Route</label>
+          <select id="newTripRouteId" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="trips.assignedDriver">Assign Driver</label>
+          <select id="newTripDriverId" class="form-control" required></select>
+        </div>
+        <div class="grid-cols-2" style="gap: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label" data-i18n="trips.departureTime">Departure Time</label>
+            <input type="text" id="newTripDeparture" class="form-control" placeholder="e.g. 09:30 AM" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="trips.arrivalTime">Arrival Time</label>
+            <input type="text" id="newTripArrival" class="form-control" placeholder="e.g. 10:15 AM" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Trip Date</label>
+          <input type="date" id="newTripDate" class="form-control" required>
+        </div>
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1rem;">
+          <button type="button" class="btn btn-secondary" id="btnCancelTripModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Schedule Trip</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 5: Post Lost & Found Item Modal (Feature 13)
+       ========================================== -->
+  <div class="modal-overlay" id="postLostFoundModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title" data-i18n="lostfound.postItem">Report Lost / Found Item</h3>
+        <button class="btn btn-secondary btn-sm" id="btnCloseLostFoundModal">✕</button>
+      </div>
+      <form id="postLostFoundForm">
+        <div class="form-group">
+          <label class="form-label">Report Type</label>
+          <select id="lfItemType" class="form-control" required>
+            <option value="Lost">I Lost Something</option>
+            <option value="Found">I Found Something</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Item Title</label>
+          <input type="text" id="lfTitle" class="form-control" placeholder="e.g. Casio fx-991EX Scientific Calculator" required>
+        </div>
+        <div class="grid-cols-2" style="gap: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select id="lfCategory" class="form-control">
+              <option value="Electronics">Electronics</option>
+              <option value="Document">Document / Student ID</option>
+              <option value="Personal Item">Personal Item / Bag</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bus Number</label>
+            <select id="lfBusSelect" class="form-control" required></select>
+          </div>
+        </div>
+        <div class="grid-cols-2" style="gap: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label">Trip Date</label>
+            <input type="date" id="lfTripDate" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seat Location</label>
+            <input type="text" id="lfSeatLocation" class="form-control" placeholder="e.g. Near Seat B2">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Photo Upload (Firebase Storage)</label>
+          <input type="file" id="lfPhotoFile" class="form-control" accept="image/*">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description & Identifying Marks</label>
+          <textarea id="lfDescription" class="form-control" rows="2" placeholder="Provide distinct stickers, colors or marks..."></textarea>
+        </div>
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1rem;">
+          <button type="button" class="btn btn-secondary" id="btnCancelLostFoundModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Post to Board</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 6: Broadcast Commuter Alert Modal (Feature 8)
+       ========================================== -->
+  <div class="modal-overlay" id="broadcastAlertModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title" data-i18n="dashboard.broadcastAlert">Broadcast Commuter Alert</h3>
+        <button class="btn btn-secondary btn-sm" id="btnCloseBroadcastModal">✕</button>
+      </div>
+      <form id="broadcastAlertForm">
+        <div class="form-group">
+          <label class="form-label">Alert Category</label>
+          <select id="alertCategory" class="form-control">
+            <option value="Delay">Bus Delay Alert</option>
+            <option value="Route Change">Route Change / Detour</option>
+            <option value="Cancellation">Trip Cancellation</option>
+            <option value="General">General Announcement</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Route</label>
+          <select id="alertTargetRoute" class="form-control">
+            <option value="all">All University Routes</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Alert Title</label>
+          <input type="text" id="alertTitle" class="form-control" placeholder="e.g. Route 1 Weather Delay" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Alert Body Message</label>
+          <textarea id="alertMessage" class="form-control" rows="3" placeholder="Enter message to broadcast to all commuters..." required></textarea>
+        </div>
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1rem;">
+          <button type="button" class="btn btn-secondary" id="btnCancelBroadcastModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Dispatch FCM & In-App Alert</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 7: Notifications Drawer Panel (Feature 8)
+       ========================================== -->
+  <div class="modal-overlay" id="notificationsDrawerModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title" data-i18n="app.notifications">Notifications</h3>
+        <div>
+          <button class="btn btn-secondary btn-sm" id="btnMarkAllNotifsRead">Mark All Read</button>
+          <button class="btn btn-secondary btn-sm" id="btnCloseNotifsDrawer">✕</button>
+        </div>
+      </div>
+      <div id="notificationsListContainer" style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <!-- Dynamically populated notifications -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Entrypoint Module -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

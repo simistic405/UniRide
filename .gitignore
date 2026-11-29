@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build outputs
+dist/
+dist-desktop/
+android/
+build/
+
+# Environment and sensitive keys
+.env
+serviceAccountKey.json
+
+# Operating System files
+.DS_Store
+Thumbs.db

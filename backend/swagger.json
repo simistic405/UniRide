@@ -1,0 +1,258 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "UniRide API - University Transport Management System",
+    "version": "1.0.0",
+    "description": "Production REST API for UniRide featuring Firebase Auth, Live GPS Tracking, Interactive Visual Seat Booking, Transport Officer Dashboard, Driver View, Lost & Found, and Emergency SOS Broadcast.",
+    "contact": {
+      "name": "UniRide Architecture Support",
+      "email": "transport@uniride.edu"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000",
+      "description": "Local Development & Production Server"
+    }
+  ],
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "summary": "Authenticate User with Role Verification",
+        "tags": ["Authentication & RBAC"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "example": "student@uniride.edu" },
+                  "role": { "type": "string", "example": "Student" }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login successful" }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "summary": "Register New Student or Faculty",
+        "tags": ["Authentication & RBAC"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "example": "Rahim Ullah" },
+                  "email": { "type": "string", "example": "rahim@uniride.edu" },
+                  "role": { "type": "string", "example": "Student" },
+                  "department": { "type": "string", "example": "Computer Science" },
+                  "idNumber": { "type": "string", "example": "STU-2026-90" },
+                  "phone": { "type": "string", "example": "+880 1711-223344" }
+                },
+                "required": ["name", "email", "role"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "User created" }
+        }
+      }
+    },
+    "/api/trips": {
+      "get": {
+        "summary": "Get All Scheduled & Active Bus Trips with Crowd Levels",
+        "tags": ["Trips & Schedules"],
+        "parameters": [
+          { "name": "routeId", "in": "query", "schema": { "type": "string" } },
+          { "name": "date", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "List of trips" }
+        }
+      },
+      "post": {
+        "summary": "Create New Trip Schedule",
+        "tags": ["Trips & Schedules"],
+        "responses": {
+          "201": { "description": "Trip scheduled" }
+        }
+      }
+    },
+    "/api/trips/{id}": {
+      "get": {
+        "summary": "Get Trip Details with Real-time Booked Seats",
+        "tags": ["Trips & Schedules"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Trip details" }
+        }
+      }
+    },
+    "/api/bookings": {
+      "get": {
+        "summary": "Get User Bookings",
+        "tags": ["Bus Booking"],
+        "parameters": [
+          { "name": "userId", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "List of bookings" }
+        }
+      },
+      "post": {
+        "summary": "Book a Bus Seat",
+        "tags": ["Bus Booking"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tripId": { "type": "string", "example": "trip_1001" },
+                  "userId": { "type": "string", "example": "usr_student_1" },
+                  "seatNumber": { "type": "string", "example": "C1" },
+                  "boardingStop": { "type": "string", "example": "Shahbagh" },
+                  "dropoffStop": { "type": "string", "example": "Mirpur 10" }
+                },
+                "required": ["tripId", "userId", "seatNumber"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Seat booked successfully" }
+        }
+      }
+    },
+    "/api/bookings/{id}/cancel": {
+      "post": {
+        "summary": "Cancel Seat Booking & Free Seat",
+        "tags": ["Bus Booking"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Booking cancelled" }
+        }
+      }
+    },
+    "/api/routes": {
+      "get": {
+        "summary": "Get All Transit Routes with Stops and Coordinates",
+        "tags": ["Routes & Stops"],
+        "responses": {
+          "200": { "description": "List of routes" }
+        }
+      },
+      "post": {
+        "summary": "Create Route with GPS Stops",
+        "tags": ["Routes & Stops"],
+        "responses": {
+          "201": { "description": "Route created" }
+        }
+      }
+    },
+    "/api/tracking/buses": {
+      "get": {
+        "summary": "Get Live GPS Bus Positions, Speed, Heading and Next Stop ETAs",
+        "tags": ["Live GPS Tracking"],
+        "responses": {
+          "200": { "description": "Real-time bus tracking data" }
+        }
+      }
+    },
+    "/api/tracking/update": {
+      "post": {
+        "summary": "Update Bus GPS Location and Crowd Status",
+        "tags": ["Live GPS Tracking"],
+        "responses": {
+          "200": { "description": "Location updated" }
+        }
+      }
+    },
+    "/api/lostfound": {
+      "get": {
+        "summary": "List Lost & Found Items with Filters",
+        "tags": ["Lost & Found"],
+        "responses": {
+          "200": { "description": "Items list" }
+        }
+      },
+      "post": {
+        "summary": "Post Item to Lost & Found Board",
+        "tags": ["Lost & Found"],
+        "responses": {
+          "201": { "description": "Item created" }
+        }
+      }
+    },
+    "/api/sos/broadcast": {
+      "post": {
+        "summary": "Broadcast High-Priority Emergency SOS Alert",
+        "tags": ["SOS Emergency"],
+        "responses": {
+          "201": { "description": "SOS broadcasted" }
+        }
+      }
+    },
+    "/api/sos/{id}/resolve": {
+      "put": {
+        "summary": "Resolve Emergency SOS Alert",
+        "tags": ["SOS Emergency"],
+        "responses": {
+          "200": { "description": "Alert resolved" }
+        }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "summary": "Get In-App & FCM Push Notifications",
+        "tags": ["Notifications"],
+        "responses": {
+          "200": { "description": "Notifications list" }
+        }
+      }
+    },
+    "/api/notifications/broadcast": {
+      "post": {
+        "summary": "Broadcast Notification / Delay Alert",
+        "tags": ["Notifications"],
+        "responses": {
+          "201": { "description": "Notification broadcasted" }
+        }
+      }
+    },
+    "/api/analytics/overview": {
+      "get": {
+        "summary": "Get Ridership, Occupancy, and Peak Route Trends for Chart.js",
+        "tags": ["Analytics & Reports"],
+        "responses": {
+          "200": { "description": "Analytics dataset" }
+        }
+      }
+    },
+    "/api/export/trip-logs": {
+      "get": {
+        "summary": "Export Trip Logs for PDF & Excel",
+        "tags": ["Analytics & Reports"],
+        "responses": {
+          "200": { "description": "Structured export data" }
+        }
+      }
+    }
+  }
+}
